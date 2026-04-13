@@ -17,6 +17,7 @@ type Console struct {
 	Controller2 *Controller
 	Mapper      Mapper
 	RAM         []byte
+	Headless    bool // skip APU for faster emulation
 }
 
 func NewConsole(path string) (*Console, error) {
@@ -28,7 +29,7 @@ func NewConsole(path string) (*Console, error) {
 	controller1 := NewController()
 	controller2 := NewController()
 	console := Console{
-		nil, nil, nil, cartridge, controller1, controller2, nil, ram}
+		nil, nil, nil, cartridge, controller1, controller2, nil, ram, false}
 	mapper, err := NewMapper(&console)
 	if err != nil {
 		return nil, err
@@ -51,8 +52,10 @@ func (console *Console) Step() int {
 		console.PPU.Step()
 		console.Mapper.Step()
 	}
-	for i := 0; i < cpuCycles; i++ {
-		console.APU.Step()
+	if !console.Headless {
+		for i := 0; i < cpuCycles; i++ {
+			console.APU.Step()
+		}
 	}
 	return cpuCycles
 }
@@ -79,6 +82,14 @@ func (console *Console) Buffer() *image.RGBA {
 
 func (console *Console) BackgroundColor() color.RGBA {
 	return Palette[console.PPU.readPalette(0)%64]
+}
+
+// ReadRAM reads a byte from the NES memory map
+func (console *Console) ReadRAM(address uint16) byte {
+	if address < 0x0800 {
+		return console.RAM[address]
+	}
+	return console.CPU.Read(address)
 }
 
 func (console *Console) SetButtons1(buttons [8]bool) {

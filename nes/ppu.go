@@ -286,6 +286,11 @@ func (ppu *PPU) writeOAMAddress(value byte) {
 }
 
 // $2004: OAMDATA (read)
+// OAMData returns the full OAM (sprite) data array.
+func (ppu *PPU) OAMData() [256]byte {
+	return ppu.oamData
+}
+
 func (ppu *PPU) readOAMData() byte {
 	data := ppu.oamData[ppu.oamAddress]
 	if (ppu.oamAddress & 0x03) == 0x02 {
